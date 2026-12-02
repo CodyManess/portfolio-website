@@ -1,11 +1,17 @@
 'use client'
+import dynamic from 'next/dynamic'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
-import { useState, type KeyboardEvent } from 'react'
+import { useState } from 'react'
 import type { Degree } from '@/types/education'
-import DegreeModal from './degree-modal'
 import Image from 'next/image'
 import { FaArrowRight, FaAward } from 'react-icons/fa6'
+
+const DegreeModal = dynamic(() => import('./degree-modal'))
+
+const preloadDegreeModal = () => {
+  void import('./degree-modal')
+}
 
 /**
  * Props for the DegreeCard component.
@@ -24,24 +30,11 @@ const DegreeCard = (degree: Degree) => {
   }
   const handleClose = () => setOpen(false)
 
-  const handleKeyDown = (e: KeyboardEvent) => {
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault()
-      handleOpen()
-    }
-  }
-
   return (
     <>
       <Card
         variant="interactive"
-        tabIndex={0}
-        // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- Card contains block headings/paragraphs invalid inside <button>
-        role="button"
-        aria-label={`View coursework for ${title}`}
-        onKeyDown={handleKeyDown}
-        className="py-0 focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-section focus-visible:outline-none"
-        onClick={handleOpen}
+        className="relative py-0 has-focus-visible:ring-2 has-focus-visible:ring-white has-focus-visible:ring-offset-2 has-focus-visible:ring-offset-section"
       >
         <div className="relative h-45 w-full overflow-hidden border-b border-border/50">
           <Image
@@ -90,13 +83,20 @@ const DegreeCard = (degree: Degree) => {
             ) : null}
           </div>
 
-          <div className="mt-auto flex items-center justify-between border-t border-border/50 pt-3 text-xs font-medium text-muted-foreground transition-colors group-hover:text-brand">
+          <button
+            type="button"
+            aria-label={`View coursework for ${title}`}
+            onClick={handleOpen}
+            onPointerEnter={preloadDegreeModal}
+            onFocus={preloadDegreeModal}
+            className="mt-auto flex w-full cursor-pointer items-center justify-between border-t border-border/50 pt-3 text-left text-xs font-medium text-muted-foreground transition-colors outline-none group-hover:text-brand after:absolute after:inset-0 after:z-10 after:rounded-2xl"
+          >
             <span>View coursework</span>
             <FaArrowRight
               className="size-3 transition-transform duration-300 group-hover:translate-x-1 motion-reduce:group-hover:translate-x-0"
               aria-hidden="true"
             />
-          </div>
+          </button>
         </CardContent>
       </Card>
 

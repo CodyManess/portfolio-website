@@ -25,7 +25,7 @@ export const siteConfig = {
       url: 'https://www.mtsu.edu/',
     },
     {
-      name: 'Louisiana State University Shreveport',
+      name: 'Louisiana State University - Shreveport',
       url: 'https://www.lsus.edu/',
     },
   ],
@@ -43,3 +43,34 @@ export const siteConfig = {
     'Accessibility',
   ],
 } as const
+
+export function getPersonSchema() {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Person',
+    name: siteConfig.name,
+    jobTitle: siteConfig.role,
+    url: siteConfig.url,
+    image: `${siteConfig.url}${siteConfig.ogImagePath}`,
+    sameAs: [...siteConfig.sameAs],
+    homeLocation: {
+      '@type': 'Place',
+      name: siteConfig.location,
+    },
+    worksFor: {
+      '@type': 'Organization',
+      name: siteConfig.employer,
+    },
+    alumniOf: siteConfig.alumniOf.map((school) => ({
+      '@type': 'CollegeOrUniversity',
+      name: school.name,
+      url: school.url,
+    })),
+    knowsAbout: [...siteConfig.knowsAbout],
+    description: siteConfig.shortDescription,
+  }
+}
+
+export function serializeJsonLd(data: unknown): string {
+  return JSON.stringify(data).replace(/</g, '\\u003c')
+}

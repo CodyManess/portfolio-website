@@ -15,6 +15,7 @@ interface ToolChipProps {
 const ToolChip = ({ tool }: ToolChipProps) => {
   const IconComponent = toolIconMap[tool.iconName]
   const chipStyle: CssVariableStyle = {
+    '--tool-accent': `color-mix(in oklab, ${tool.iconColor} 80%, var(--foreground))`,
     '--hover-border': `${tool.iconColor}40`,
     '--hover-bg': `${tool.iconColor}10`,
   }
@@ -30,7 +31,7 @@ const ToolChip = ({ tool }: ToolChipProps) => {
       <IconComponent
         className="mr-1.5 shrink-0"
         size="0.875rem"
-        color={tool.iconColor}
+        style={{ color: 'var(--tool-accent)' }}
         aria-hidden="true"
       />
       <span>{tool.title}</span>

@@ -1,9 +1,15 @@
 'use client'
+import dynamic from 'next/dynamic'
 import { useState } from 'react'
 import Image from 'next/image'
 import type { Cert } from '@/types/education'
 import { IconType } from '@/types/education'
-import CertModal from './cert-modal'
+
+const CertModal = dynamic(() => import('./cert-modal'))
+
+const preloadCertModal = () => {
+  void import('./cert-modal')
+}
 
 /**
  * Interactive certification badge that opens a detail modal when clicked.
@@ -26,6 +32,8 @@ const CertBadge = (cert: Cert) => {
       <button
         type="button"
         onClick={handleOpen}
+        onPointerEnter={preloadCertModal}
+        onFocus={preloadCertModal}
         aria-label={`View details for ${name} from ${org}`}
         className="group flex size-40 cursor-pointer items-center justify-center rounded-full transition-all duration-300 ease-out hover:-translate-y-1.5 focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-section focus-visible:outline-none motion-reduce:hover:translate-y-0"
       >

@@ -1,6 +1,6 @@
 # Portfolio Website - Agent Instructions & Workspace Rules
 
-Welcome! This workspace contains Cody Maness's personal portfolio website, built with Next.js 16 (App Router), React 19, TypeScript 6, Tailwind CSS v4, and shadcn/ui (`base-nova` style using `@base-ui/react` primitives).
+Welcome! This workspace contains Cody Maness's personal portfolio website, built with Next.js 16 (App Router), React 19, TypeScript (TypeScript 7 native CLI via `@typescript/native` + TypeScript 6 for IDE `tsserver` / Next.js plugin), Tailwind CSS v4, and shadcn/ui (`base-nova` style using `@base-ui/react` primitives).
 
 Please adhere to the following architecture, framework conventions, security/accessibility invariants, naming rules, documentation sync rules, and testing protocols.
 
@@ -58,9 +58,9 @@ We utilize a standard `src/` directory layout:
 ## Security, Accessibility & Motion Invariants
 
 - **External URL Sanitization**: Pass all external URLs rendered in `href` or `window.open` through `getSafeExternalUrl()` (`@/lib/utils`), which allows only `http:` and `https:` schemes.
-- **JSON-LD Escaping**: Any inline `<script type="application/ld+json">` payload must escape `<` (`JSON.stringify(...).replace(/</g, '\\u003c')`).
+- **JSON-LD Escaping**: Any inline `<script type="application/ld+json">` payload must escape `<` (use `serializeJsonLd` from `@/config/site`, i.e., `JSON.stringify(...).replace(/</g, '\\u003c')`).
 - **Security Headers & CSP**: `next.config.ts` enforces CSP (`default-src 'self'`, `font-src 'self'`, `img-src 'self' blob: data:`, `frame-ancestors 'none'`), `Cross-Origin-Resource-Policy: same-origin`, `Cross-Origin-Opener-Policy: same-origin`, `X-Frame-Options: DENY`, and `poweredByHeader: false`. Do not add remote script/font/image origins without updating CSP intentionally.
-- **Reduced Motion & Focus Preservation**: Gate animations and smooth scrolling behind `motion-reduce:` / `prefers-reduced-motion`, and never blur interactive triggers programmatically on collapse or modal close.
+- **Reduced Motion, Semantic Cards & Focus Preservation**: Gate animations and smooth scrolling behind `motion-reduce:` / `prefers-reduced-motion`, never blur interactive triggers programmatically on collapse or modal close, and use stretched-link `<button>` triggers (`after:absolute after:inset-0`) inside interactive cards (`DegreeCard`, `ProjectCard`) rather than putting `role="button"` on the outer `<Card>` so inner headings remain accessible.
 
 ---
 
@@ -102,11 +102,11 @@ We utilize a standard `src/` directory layout:
 - Runtime uses Node 26 LTS pinned in `.tool-versions` (`mise`).
 - All unit tests live in `__tests__/`. `jest.setup.ts` resets `global.fetch` before each test to reject unmocked network calls, and `jest.config.mjs` enables `clearMocks: true` and `restoreMocks: true`.
 - Before completing any task, verify docs are synced and run:
-  - Combined check: `npm run check` (runs `format:check`, `typecheck`, `lint`, and `test`)
+  - Combined check: `npm run check` (runs `format:check`, `typecheck`, `lint`, and `test:coverage`)
   - Or individually:
     - `npm run typegen` (generates `next-env.d.ts` and `.next/types/` on fresh checkouts before `lint` / `typecheck`)
     - `npm run format:check` (and `npm run format` when needed)
     - `npm run lint` (`oxlint` configured in `.oxlintrc.json` with `typeAware: true`, `denyWarnings: true`, `jsx-a11y`, `nextjs`, `react`, `import`, `better-tailwindcss`, `testing-library`, and `jest-dom` rules)
-    - `npm run typecheck` (`next typegen && node node_modules/@typescript/native/bin/tsc --noEmit` with `verbatimModuleSyntax`, `noUncheckedIndexedAccess`, `noImplicitOverride`, `noFallthroughCasesInSwitch`, and `noUncheckedSideEffectImports`)
-    - `npm test` (or `npm run test`)
+    - `npm run typecheck` (`next typegen && node node_modules/@typescript/native/bin/tsc --noEmit` using TypeScript 7 native CLI alongside `typescript@^6.0.3` for IDE `tsserver`, with `verbatimModuleSyntax`, `noUncheckedIndexedAccess`, `noImplicitOverride`, `noFallthroughCasesInSwitch`, and `noUncheckedSideEffectImports`)
+    - `npm test` (or `npm run test:coverage` to enforce Jest coverage thresholds)
   - Production build: `npm run build` (note: in restricted Windows sandboxes where Turbopack cannot spawn PostCSS subprocesses, validate compilation with `npx next build --webpack` or run `npm run build` locally)

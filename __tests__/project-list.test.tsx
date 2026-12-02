@@ -159,4 +159,47 @@ describe('ProjectList with TechnologyFilter', () => {
     expect(abortSpy).toHaveBeenCalledTimes(1)
     abortSpy.mockRestore()
   })
+
+  it('paginates projects beyond 6 per page and resets to page 1 when filtering', () => {
+    const manyProjects: Project[] = Array.from({ length: 8 }, (_, index) => ({
+      id: `project-${index + 1}`,
+      title: `Paginated Project ${index + 1}`,
+      description: `Description ${index + 1}`,
+      achievements: [],
+      tools:
+        index === 7
+          ? [{ title: 'Kotlin', iconName: 'SiKotlin', iconColor: '#0095D5' }]
+          : [{ title: 'React', iconName: 'SiReact', iconColor: '#61DAFB' }],
+    }))
+
+    render(<ProjectList initialProjects={manyProjects} />)
+
+    expect(screen.getByText('Paginated Project 1')).toBeInTheDocument()
+    expect(screen.getByText('Paginated Project 6')).toBeInTheDocument()
+    expect(screen.queryByText('Paginated Project 7')).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Page 2' }))
+    expect(screen.getByText('Paginated Project 7')).toBeInTheDocument()
+    expect(screen.getByText('Paginated Project 8')).toBeInTheDocument()
+    expect(screen.queryByText('Paginated Project 1')).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: /Kotlin 1/i }))
+    expect(screen.getByText('Paginated Project 8')).toBeInTheDocument()
+  })
+
+  it('shows empty state with Clear Filter button when selected tool disappears from data', () => {
+    const { rerender } = render(<ProjectList initialProjects={mockProjects} />)
+
+    fireEvent.click(screen.getByRole('button', { name: /Angular 1/i }))
+    expect(screen.getByText('Angular Project')).toBeInTheDocument()
+
+    rerender(<ProjectList initialProjects={mockProjects.slice(0, 1)} />)
+
+    expect(
+      screen.getByText('No projects found matching the selected technology.')
+    ).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: /clear filter/i }))
+    expect(screen.getByText('React Project')).toBeInTheDocument()
+  })
 })

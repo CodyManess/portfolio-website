@@ -37,6 +37,17 @@ describe('Home', () => {
     expect(
       screen.getByRole('heading', { level: 3, name: firstProject.title })
     ).toBeInTheDocument()
+
+    const sectionHeadings = screen
+      .getAllByRole('heading', { level: 2 })
+      .map((heading) => heading.textContent)
+    expect(sectionHeadings).toEqual([
+      'About Me',
+      'Experience',
+      'Education',
+      'Projects',
+    ])
+
     expect(global.fetch).not.toHaveBeenCalled()
   })
 })

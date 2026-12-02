@@ -1,9 +1,21 @@
-import { GET as getEducation } from '@/app/api/education/route'
-import { GET as getExperience } from '@/app/api/experience/route'
-import { GET as getProjects } from '@/app/api/projects/route'
+import {
+  dynamic as educationDynamic,
+  GET as getEducation,
+} from '@/app/api/education/route'
+import {
+  dynamic as experienceDynamic,
+  GET as getExperience,
+} from '@/app/api/experience/route'
+import {
+  dynamic as projectsDynamic,
+  GET as getProjects,
+} from '@/app/api/projects/route'
+import { siteConfig } from '@/config/site'
+import { mediaLinks } from '@/data/about'
 import { certs } from '@/data/education-certs'
 import { degrees } from '@/data/education-degrees'
 import { roles, extendedRoles } from '@/data/experience'
+import { socialLinks } from '@/data/links'
 import projects from '@/data/projects'
 import Tools, { skillGroups } from '@/data/tools'
 import {
@@ -11,6 +23,7 @@ import {
   enrichRolesWithProjects,
   roleProjectRelations,
 } from '@/data/cross-links'
+import { getSafeExternalUrl } from '@/lib/utils'
 
 jest.mock('next/server', () => ({
   NextResponse: {
@@ -22,6 +35,12 @@ jest.mock('next/server', () => ({
 }))
 
 describe('Static API Route Handlers', () => {
+  it('exports force-static dynamic config for every API route', () => {
+    expect(educationDynamic).toBe('force-static')
+    expect(experienceDynamic).toBe('force-static')
+    expect(projectsDynamic).toBe('force-static')
+  })
+
   it('returns education certs and degrees payload', async () => {
     const response = getEducation()
     const payload = (await response.json()) as {
@@ -57,16 +76,61 @@ describe('Static API Route Handlers', () => {
   })
 
   it('maintains valid bidirectional cross-link references between roles and projects', () => {
-    const roleIds = new Set(roles.map((role) => role.id).filter(Boolean))
-    const projectIds = new Set(
-      projects.map((project) => project.id).filter(Boolean)
-    )
+    const rawRoleIds = roles.map((role) => role.id).filter(Boolean)
+    const rawProjectIds = projects.map((project) => project.id).filter(Boolean)
+    const roleIds = new Set(rawRoleIds)
+    const projectIds = new Set(rawProjectIds)
 
+    expect(roleIds.size).toBe(rawRoleIds.length)
+    expect(projectIds.size).toBe(rawProjectIds.length)
+
+    const seenRelationRoleIds = new Set<string>()
     for (const relation of roleProjectRelations) {
       expect(roleIds.has(relation.roleId)).toBe(true)
+      expect(seenRelationRoleIds.has(relation.roleId)).toBe(false)
+      seenRelationRoleIds.add(relation.roleId)
+
+      expect(new Set(relation.projectIds).size).toBe(relation.projectIds.length)
       for (const projectId of relation.projectIds) {
         expect(projectIds.has(projectId)).toBe(true)
       }
+    }
+
+    const enrichedRoles = enrichRolesWithProjects(roles, projects)
+    const enrichedProjects = enrichProjectsWithRoles(projects, roles)
+
+    const roleProjectPairs = new Set(
+      enrichedRoles.flatMap((role) =>
+        (role.relatedProjects ?? []).map((proj) => `${role.id}:${proj.id}`)
+      )
+    )
+    const projectRolePairs = new Set(
+      enrichedProjects.flatMap((project) =>
+        (project.relatedRoles ?? []).map((role) => `${role.id}:${project.id}`)
+      )
+    )
+    expect(roleProjectPairs).toEqual(projectRolePairs)
+  })
+
+  it('uses safe https URLs across all site config and portfolio datasets', () => {
+    const externalUrls = [
+      siteConfig.url,
+      ...siteConfig.alumniOf.map((school) => school.url),
+      socialLinks.GitHub,
+      socialLinks.LinkedIn,
+      ...mediaLinks.map((media) => media.url),
+      ...degrees.map((degree) => degree.schoolLink),
+      ...certs.flatMap((cert) =>
+        [cert.credentialUrl, cert.programUrl].filter((u): u is string =>
+          Boolean(u)
+        )
+      ),
+      ...projects.flatMap((project) => (project.link ? [project.link] : [])),
+    ]
+
+    for (const url of externalUrls) {
+      expect(url.startsWith('https://')).toBe(true)
+      expect(getSafeExternalUrl(url)).toBe(url)
     }
   })
 

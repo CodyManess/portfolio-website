@@ -1,25 +1,25 @@
 import type { MetadataRoute } from 'next'
 import { siteConfig } from '@/config/site'
 
-export default function sitemap(): MetadataRoute.Sitemap {
-  const lastModified = new Date()
+const LAST_MODIFIED = new Date('2026-12-02T00:00:00.000Z')
 
+export default function sitemap(): MetadataRoute.Sitemap {
   return [
     {
       url: siteConfig.url,
-      lastModified,
+      lastModified: LAST_MODIFIED,
       changeFrequency: 'monthly',
       priority: 1,
     },
     {
       url: `${siteConfig.url}/resume`,
-      lastModified,
+      lastModified: LAST_MODIFIED,
       changeFrequency: 'monthly',
       priority: 0.9,
     },
     {
       url: `${siteConfig.url}/extended`,
-      lastModified,
+      lastModified: LAST_MODIFIED,
       changeFrequency: 'monthly',
       priority: 0.8,
     },

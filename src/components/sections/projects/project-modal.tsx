@@ -83,7 +83,7 @@ const ProjectModal = ({ project, open, handleClose, onSelectRole }: Props) => {
   }
 
   const handleGalleryKeyDown = (e: KeyboardEvent) => {
-    if (photos.length <= 1) return
+    if (photos.length <= 1 || e.altKey || e.ctrlKey || e.metaKey) return
     if (e.key === 'ArrowLeft') {
       e.preventDefault()
       handlePrevPhoto()
@@ -95,7 +95,10 @@ const ProjectModal = ({ project, open, handleClose, onSelectRole }: Props) => {
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="flex max-h-[90vh] flex-col gap-0 overflow-hidden p-6 sm:max-w-200">
+      <DialogContent
+        onKeyDown={handleGalleryKeyDown}
+        className="flex max-h-[90vh] flex-col gap-0 overflow-hidden p-6 sm:max-w-200"
+      >
         {/* Header Section */}
         <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border pr-8 pb-3">
           <DialogHeader className="space-y-1 text-left">
@@ -152,7 +155,6 @@ const ProjectModal = ({ project, open, handleClose, onSelectRole }: Props) => {
                       size="icon-sm"
                       aria-label="Previous photo"
                       onClick={handlePrevPhoto}
-                      onKeyDown={handleGalleryKeyDown}
                       className={cn(carouselNavButtonClass, 'left-2')}
                     >
                       <FaChevronLeft className="size-3.5" aria-hidden="true" />
@@ -163,7 +165,6 @@ const ProjectModal = ({ project, open, handleClose, onSelectRole }: Props) => {
                       size="icon-sm"
                       aria-label="Next photo"
                       onClick={handleNextPhoto}
-                      onKeyDown={handleGalleryKeyDown}
                       className={cn(carouselNavButtonClass, 'right-2')}
                     >
                       <FaChevronRight className="size-3.5" aria-hidden="true" />
@@ -194,7 +195,6 @@ const ProjectModal = ({ project, open, handleClose, onSelectRole }: Props) => {
                         aria-label={`View photo ${index + 1}: ${photo.alt}`}
                         aria-pressed={isSelected}
                         onClick={() => setActivePhotoIndex(index)}
-                        onKeyDown={handleGalleryKeyDown}
                         className={cn(
                           'relative h-12 w-20 cursor-pointer overflow-hidden rounded-lg border bg-muted/40 transition-all focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
                           isSelected

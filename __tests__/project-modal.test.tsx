@@ -245,10 +245,10 @@ describe('ProjectModal', () => {
     expect(screen.getByText('1 / 2')).toBeInTheDocument()
     expect(firstThumb).toHaveAttribute('aria-pressed', 'true')
 
-    // Arrow key navigation moves forward and backward through the gallery
-    fireEvent.keyDown(firstThumb, { key: 'ArrowRight' })
+    // Arrow key navigation works anywhere inside the open dialog
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'ArrowRight' })
     expect(screen.getByText('2 / 2')).toBeInTheDocument()
-    fireEvent.keyDown(firstThumb, { key: 'ArrowLeft' })
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'ArrowLeft' })
     expect(screen.getByText('1 / 2')).toBeInTheDocument()
   })
 

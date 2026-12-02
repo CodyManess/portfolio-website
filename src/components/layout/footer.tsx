@@ -1,3 +1,5 @@
+import Link from 'next/link'
+import { FaFileLines } from 'react-icons/fa6'
 import ContactMe from '@/components/shared/contact-me'
 import { siteConfig } from '@/config/site'
 
@@ -20,6 +22,14 @@ const Footer = () => {
         <div className="mt-2 w-full">
           <ContactMe surface="dark" />
         </div>
+
+        <Link
+          href="/resume"
+          className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-5 py-2 text-sm font-semibold text-white transition-all duration-200 hover:-translate-y-0.5 hover:border-white/35 hover:bg-white/20 hover:text-white focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-footer focus-visible:outline-none motion-reduce:hover:translate-y-0"
+        >
+          <FaFileLines className="size-3.5 shrink-0" aria-hidden="true" />
+          <span>Printable Resume</span>
+        </Link>
       </div>
 
       <div className="container mx-auto px-4 lg:px-6">

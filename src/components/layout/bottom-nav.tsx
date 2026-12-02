@@ -1,5 +1,5 @@
 'use client'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { navLinks, type NavSectionId } from '@/data/links'
@@ -7,10 +7,15 @@ import { getActiveSectionId } from '@/lib/navigation'
 import { cn } from '@/lib/utils'
 
 const MOBILE_MEDIA_QUERY = '(max-width: 639px)'
+const NAV_SCROLL_LOCK_MS = 800
 
 const BottomNav = () => {
   const pathname = usePathname()
   const [value, setValue] = useState<NavSectionId>('home')
+  const navScrollLockRef = useRef<{
+    id: NavSectionId
+    until: number
+  } | null>(null)
   const isExtendedPage = pathname.startsWith('/extended')
   const isResumePage = pathname.startsWith('/resume')
   const activeValue: NavSectionId | null = isExtendedPage
@@ -18,6 +23,14 @@ const BottomNav = () => {
     : isResumePage
       ? null
       : value
+
+  const handleNavClick = (sectionId: NavSectionId) => {
+    navScrollLockRef.current = {
+      id: sectionId,
+      until: Date.now() + NAV_SCROLL_LOCK_MS,
+    }
+    setValue(sectionId)
+  }
 
   useEffect(() => {
     if (pathname.startsWith('/extended') || pathname.startsWith('/resume')) {
@@ -33,26 +46,56 @@ const BottomNav = () => {
     let isScheduled = false
     let isListening = false
 
+    const clearNavScrollLock = () => {
+      navScrollLockRef.current = null
+    }
+
     const scheduleUpdate = () => {
       if (isScheduled) return
       isScheduled = true
       rafId = window.requestAnimationFrame(() => {
         isScheduled = false
         rafId = undefined
+        const lock = navScrollLockRef.current
+        if (lock && Date.now() < lock.until) {
+          if (getActiveSectionId() === lock.id) {
+            navScrollLockRef.current = null
+          }
+          return
+        }
+        navScrollLockRef.current = null
         setValue(getActiveSectionId())
       })
+    }
+
+    const attachListeners = () => {
+      window.addEventListener('scroll', scheduleUpdate, { passive: true })
+      window.addEventListener('hashchange', scheduleUpdate)
+      window.addEventListener('wheel', clearNavScrollLock, { passive: true })
+      window.addEventListener('touchmove', clearNavScrollLock, {
+        passive: true,
+      })
+      window.addEventListener('scrollend', clearNavScrollLock, {
+        passive: true,
+      })
+    }
+
+    const detachListeners = () => {
+      window.removeEventListener('scroll', scheduleUpdate)
+      window.removeEventListener('hashchange', scheduleUpdate)
+      window.removeEventListener('wheel', clearNavScrollLock)
+      window.removeEventListener('touchmove', clearNavScrollLock)
+      window.removeEventListener('scrollend', clearNavScrollLock)
     }
 
     const syncListener = () => {
       const isMobile = mql ? mql.matches : true
       if (isMobile && !isListening) {
         scheduleUpdate()
-        window.addEventListener('scroll', scheduleUpdate, { passive: true })
-        window.addEventListener('hashchange', scheduleUpdate)
+        attachListeners()
         isListening = true
       } else if (!isMobile && isListening) {
-        window.removeEventListener('scroll', scheduleUpdate)
-        window.removeEventListener('hashchange', scheduleUpdate)
+        detachListeners()
         if (rafId !== undefined) {
           window.cancelAnimationFrame(rafId)
           rafId = undefined
@@ -68,8 +111,7 @@ const BottomNav = () => {
     return () => {
       mql?.removeEventListener('change', syncListener)
       if (isListening) {
-        window.removeEventListener('scroll', scheduleUpdate)
-        window.removeEventListener('hashchange', scheduleUpdate)
+        detachListeners()
       }
       if (rafId !== undefined) {
         window.cancelAnimationFrame(rafId)
@@ -89,7 +131,7 @@ const BottomNav = () => {
             <Link
               key={page.id}
               href={page.href}
-              onClick={() => setValue(page.id)}
+              onClick={() => handleNavClick(page.id)}
               aria-current={isActive ? 'location' : undefined}
               className={cn(
                 'group flex h-full min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-1 transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset',

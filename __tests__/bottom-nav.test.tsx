@@ -171,4 +171,47 @@ describe('BottomNav', () => {
       projectsSection.remove()
     }
   })
+
+  it('locks active mobile link during smooth scroll after click until scrollend', () => {
+    const homeSection = document.createElement('section')
+    homeSection.id = 'home'
+    homeSection.getBoundingClientRect = () => ({ top: 0 }) as DOMRect
+
+    const aboutSection = document.createElement('section')
+    aboutSection.id = 'about'
+    aboutSection.getBoundingClientRect = () => ({ top: 600 }) as DOMRect
+
+    document.body.append(homeSection, aboutSection)
+
+    try {
+      render(<BottomNav />)
+
+      fireEvent.click(screen.getByRole('link', { name: /projects/i }))
+      expect(screen.getByRole('link', { name: /projects/i })).toHaveAttribute(
+        'aria-current',
+        'location'
+      )
+
+      act(() => {
+        aboutSection.getBoundingClientRect = () => ({ top: 50 }) as DOMRect
+        window.dispatchEvent(new Event('scroll'))
+      })
+      expect(screen.getByRole('link', { name: /projects/i })).toHaveAttribute(
+        'aria-current',
+        'location'
+      )
+
+      act(() => {
+        window.dispatchEvent(new Event('scrollend'))
+        window.dispatchEvent(new Event('scroll'))
+      })
+      expect(screen.getByRole('link', { name: /about/i })).toHaveAttribute(
+        'aria-current',
+        'location'
+      )
+    } finally {
+      homeSection.remove()
+      aboutSection.remove()
+    }
+  })
 })

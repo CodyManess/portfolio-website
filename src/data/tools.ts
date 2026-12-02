@@ -5,7 +5,7 @@ const Tools = {
   React: {
     title: 'React',
     iconName: 'SiReact',
-    iconColor: '#61DBFB',
+    iconColor: '#61DAFB',
   },
   ReactNative: {
     title: 'React Native',

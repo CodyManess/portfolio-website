@@ -117,7 +117,6 @@ describe('Experience section & WorkTimeline', () => {
   })
 
   it('renders related project pills inside an expanded role when provided', () => {
-    const onSelectProject = jest.fn()
     const firstRole = roles[0]
     expect(firstRole).toBeDefined()
     if (!firstRole) return
@@ -131,19 +130,44 @@ describe('Experience section & WorkTimeline', () => {
       },
     ]
 
-    render(<WorkTimeline roles={rolesWithLinks} />)
+    const projectsSection = document.createElement('section')
+    projectsSection.id = 'projects'
+    const scrollIntoViewMock = jest.fn()
+    projectsSection.scrollIntoView = scrollIntoViewMock
+    document.body.appendChild(projectsSection)
 
-    const firstRoleButton = screen.getByRole('button', {
-      name: new RegExp(firstRole.title, 'i'),
-    })
-    fireEvent.click(firstRoleButton)
+    try {
+      render(<WorkTimeline roles={rolesWithLinks} />)
 
-    expect(screen.getByText('Related Projects')).toBeInTheDocument()
-    const projectButton = screen.getByRole('button', {
-      name: /View Digital Platform Library in Projects section/i,
-    })
-    expect(projectButton).toBeInTheDocument()
-    expect(onSelectProject).not.toHaveBeenCalled()
+      const firstRoleButton = screen.getByRole('button', {
+        name: new RegExp(firstRole.title, 'i'),
+      })
+      expect(firstRoleButton).toHaveAttribute('aria-expanded', 'true')
+
+      expect(screen.getByText('Related Projects')).toBeInTheDocument()
+      const projectButton = screen.getByRole('button', {
+        name: /View Digital Platform Library in Projects section/i,
+      })
+      expect(projectButton).toBeInTheDocument()
+
+      fireEvent.click(projectButton)
+      expect(scrollIntoViewMock).toHaveBeenCalledTimes(1)
+    } finally {
+      projectsSection.remove()
+    }
+  })
+
+  it('aborts in-flight fetch on unmount', () => {
+    const abortSpy = jest.spyOn(AbortController.prototype, 'abort')
+    global.fetch = jest.fn(() => new Promise(() => {})) as jest.Mock
+
+    try {
+      const { unmount } = render(<Experience />)
+      unmount()
+      expect(abortSpy).toHaveBeenCalledTimes(1)
+    } finally {
+      abortSpy.mockRestore()
+    }
   })
 
   it('renders extended roles including roles without company logos', () => {

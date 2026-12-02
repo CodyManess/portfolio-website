@@ -22,6 +22,9 @@ describe('Footer', () => {
       'href',
       socialLinks.Email
     )
+    expect(
+      screen.getByRole('link', { name: /printable resume/i })
+    ).toHaveAttribute('href', '/resume')
     expect(screen.getByText(/built by cody maness/i)).toBeInTheDocument()
     expect(
       screen.getByText(/copyright © \d{4} cody maness/i)

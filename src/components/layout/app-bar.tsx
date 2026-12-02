@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils'
 const DESKTOP_MEDIA_QUERY = '(min-width: 640px)'
 const SCROLL_DELTA_THRESHOLD = 10
 const HIDE_SCROLL_OFFSET = 64
+const NAV_SCROLL_LOCK_MS = 800
 
 const getNavLinkClass = (isActive: boolean) =>
   cn(
@@ -26,6 +27,10 @@ const PortfolioAppBar = () => {
   })
   const [value, setValue] = useState<NavSectionId>('home')
   const prevScrollPosRef = useRef(0)
+  const navScrollLockRef = useRef<{
+    id: NavSectionId
+    until: number
+  } | null>(null)
 
   const isExtendedPage = pathname.startsWith('/extended')
   const isResumePage = pathname.startsWith('/resume')
@@ -35,6 +40,14 @@ const PortfolioAppBar = () => {
     : isResumePage
       ? null
       : value
+
+  const handleNavClick = (sectionId: NavSectionId) => {
+    navScrollLockRef.current = {
+      id: sectionId,
+      until: Date.now() + NAV_SCROLL_LOCK_MS,
+    }
+    setValue(sectionId)
+  }
 
   useEffect(() => {
     prevScrollPosRef.current = Math.max(window.scrollY, 0)
@@ -48,10 +61,22 @@ const PortfolioAppBar = () => {
     let isScheduled = false
     let isListening = false
 
+    const clearNavScrollLock = () => {
+      navScrollLockRef.current = null
+    }
+
     const updateActiveSection = () => {
       if (pathname.startsWith('/extended') || pathname.startsWith('/resume')) {
         return
       }
+      const lock = navScrollLockRef.current
+      if (lock && Date.now() < lock.until) {
+        if (getActiveSectionId() === lock.id) {
+          navScrollLockRef.current = null
+        }
+        return
+      }
+      navScrollLockRef.current = null
       setValue(getActiveSectionId())
     }
 
@@ -59,8 +84,10 @@ const PortfolioAppBar = () => {
       const currentScrollPos = Math.max(window.scrollY, 0)
       const prevScrollPos = prevScrollPosRef.current
       const delta = currentScrollPos - prevScrollPos
+      const lock = navScrollLockRef.current
+      const isNavScrollLocked = Boolean(lock && Date.now() < lock.until)
 
-      if (currentScrollPos <= HIDE_SCROLL_OFFSET) {
+      if (isNavScrollLocked || currentScrollPos <= HIDE_SCROLL_OFFSET) {
         setScrollState({ hidden: false, path: pathname })
         prevScrollPosRef.current = currentScrollPos
       } else if (Math.abs(delta) >= SCROLL_DELTA_THRESHOLD) {
@@ -81,17 +108,35 @@ const PortfolioAppBar = () => {
       })
     }
 
+    const attachListeners = () => {
+      window.addEventListener('scroll', onScroll, { passive: true })
+      window.addEventListener('hashchange', onScroll)
+      window.addEventListener('wheel', clearNavScrollLock, { passive: true })
+      window.addEventListener('touchmove', clearNavScrollLock, {
+        passive: true,
+      })
+      window.addEventListener('scrollend', clearNavScrollLock, {
+        passive: true,
+      })
+    }
+
+    const detachListeners = () => {
+      window.removeEventListener('scroll', onScroll)
+      window.removeEventListener('hashchange', onScroll)
+      window.removeEventListener('wheel', clearNavScrollLock)
+      window.removeEventListener('touchmove', clearNavScrollLock)
+      window.removeEventListener('scrollend', clearNavScrollLock)
+    }
+
     const syncListener = () => {
       const isDesktop = mql ? mql.matches : true
       if (isDesktop && !isListening) {
         prevScrollPosRef.current = Math.max(window.scrollY, 0)
         updateActiveSection()
-        window.addEventListener('scroll', onScroll, { passive: true })
-        window.addEventListener('hashchange', onScroll)
+        attachListeners()
         isListening = true
       } else if (!isDesktop && isListening) {
-        window.removeEventListener('scroll', onScroll)
-        window.removeEventListener('hashchange', onScroll)
+        detachListeners()
         if (rafId !== undefined) {
           window.cancelAnimationFrame(rafId)
           rafId = undefined
@@ -108,8 +153,7 @@ const PortfolioAppBar = () => {
     return () => {
       mql?.removeEventListener('change', syncListener)
       if (isListening) {
-        window.removeEventListener('scroll', onScroll)
-        window.removeEventListener('hashchange', onScroll)
+        detachListeners()
       }
       if (rafId !== undefined) {
         window.cancelAnimationFrame(rafId)
@@ -137,7 +181,7 @@ const PortfolioAppBar = () => {
                   aria-current={isActive ? 'location' : undefined}
                   className={getNavLinkClass(isActive)}
                   href={page.href}
-                  onClick={() => setValue(page.id)}
+                  onClick={() => handleNavClick(page.id)}
                   onFocus={() =>
                     setScrollState({ hidden: false, path: pathname })
                   }

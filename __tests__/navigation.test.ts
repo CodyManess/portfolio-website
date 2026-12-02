@@ -80,4 +80,35 @@ describe('getActiveSectionId', () => {
       projects.remove()
     }
   })
+
+  it('falls back safely for empty section lists, missing elements, and short documents', () => {
+    expect(getActiveSectionId([])).toBe('home')
+    expect(getActiveSectionId()).toBe('home')
+
+    Object.defineProperty(document.documentElement, 'scrollHeight', {
+      value: 600,
+      configurable: true,
+    })
+    Object.defineProperty(window, 'scrollY', {
+      value: 100,
+      configurable: true,
+    })
+
+    const home = document.createElement('section')
+    home.id = 'home'
+    home.getBoundingClientRect = () => ({ top: 100 }) as DOMRect
+
+    const projects = document.createElement('section')
+    projects.id = 'projects'
+    projects.getBoundingClientRect = () => ({ top: 500 }) as DOMRect
+
+    document.body.append(home, projects)
+
+    try {
+      expect(getActiveSectionId()).toBe('home')
+    } finally {
+      home.remove()
+      projects.remove()
+    }
+  })
 })

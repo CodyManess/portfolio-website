@@ -125,10 +125,10 @@ describe('DegreeModal', () => {
     expect(closeButton).toBeInTheDocument()
     if (!closeButton) return
     fireEvent.click(closeButton)
+    expect(handleClose).toHaveBeenCalledTimes(1)
 
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
-
-    expect(handleClose).toHaveBeenCalled()
+    expect(handleClose).toHaveBeenCalledTimes(2)
   })
 
   it('resets active category tab to All when footer Close button is clicked', () => {

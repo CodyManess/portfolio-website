@@ -1,5 +1,5 @@
 'use client'
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import {
   FaArrowRight,
   FaArrowUpRightFromSquare,
@@ -22,6 +22,7 @@ import { cn, getSafeExternalUrl } from '@/lib/utils'
 import { toolIconMap } from '@/lib/tool-icons'
 import { PageSection, SectionHeading } from '@/components/shared/page-section'
 import {
+  prefersReducedMotion,
   scrollElementIntoView,
   usePortfolioLinks,
 } from '@/components/shared/portfolio-link-context'
@@ -115,11 +116,30 @@ function InterestChipList({ items }: { items: Interest[] }) {
 
 const About = () => {
   const [mode, setMode] = useState<AboutMode>('professional')
+  const [isFlipping, setIsFlipping] = useState(false)
   const linkContext = usePortfolioLinks()
   const isPersonal = mode === 'personal'
 
+  useEffect(() => {
+    if (!isFlipping) return
+    const timer = window.setTimeout(() => {
+      setIsFlipping(false)
+    }, 750)
+    return () => {
+      window.clearTimeout(timer)
+    }
+  }, [isFlipping])
+
+  const switchMode = (nextMode: AboutMode) => {
+    if (nextMode === mode) return
+    setMode(nextMode)
+    if (!prefersReducedMotion()) {
+      setIsFlipping(true)
+    }
+  }
+
   const handleToggle = () => {
-    setMode((prev) => (prev === 'professional' ? 'personal' : 'professional'))
+    switchMode(isPersonal ? 'professional' : 'personal')
   }
 
   const handleSkillFilter = (toolTitle: string) => {
@@ -153,7 +173,7 @@ const About = () => {
             <button
               type="button"
               aria-pressed={!isPersonal}
-              onClick={() => setMode('professional')}
+              onClick={() => switchMode('professional')}
               className={getModeButtonClass(!isPersonal)}
             >
               <FaBriefcase className="size-3.5 shrink-0" aria-hidden="true" />
@@ -162,7 +182,7 @@ const About = () => {
             <button
               type="button"
               aria-pressed={isPersonal}
-              onClick={() => setMode('personal')}
+              onClick={() => switchMode('personal')}
               className={getModeButtonClass(isPersonal)}
             >
               <FaHeart
@@ -203,6 +223,11 @@ const About = () => {
       {/* 3D Flippable Bento Container */}
       <div className="perspective-[2000px]">
         <div
+          onTransitionEnd={(e) => {
+            if (e.target === e.currentTarget) {
+              setIsFlipping(false)
+            }
+          }}
           className={cn(
             'grid grid-cols-1 transition-transform duration-700 ease-in-out transform-3d motion-reduce:transition-none',
             isPersonal && 'rotate-y-180'
@@ -214,7 +239,8 @@ const About = () => {
             inert={isPersonal}
             className={cn(
               'col-start-1 row-start-1 flex flex-col gap-6 backface-hidden',
-              isPersonal && 'pointer-events-none'
+              isPersonal && 'pointer-events-none',
+              !isFlipping && isPersonal && 'h-0 overflow-hidden'
             )}
           >
             {/* Top Row: Core Mission & Tech Interests */}
@@ -318,7 +344,8 @@ const About = () => {
             inert={!isPersonal}
             className={cn(
               'col-start-1 row-start-1 flex rotate-y-180 flex-col gap-6 backface-hidden',
-              !isPersonal && 'pointer-events-none'
+              !isPersonal && 'pointer-events-none',
+              !isFlipping && !isPersonal && 'h-0 overflow-hidden'
             )}
           >
             {/* Top Row: Story & Personal Interests */}

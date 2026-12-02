@@ -81,7 +81,7 @@ describe('Experience & Projects cross-linking', () => {
 
     // Incompatible Angular filter should be cleared and MTF Portal modal should open
     expect(angularFilter).toHaveAttribute('aria-pressed', 'false')
-    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    expect(await screen.findByRole('dialog')).toBeInTheDocument()
     expect(
       screen.getByRole('heading', {
         name: /Military Treatment Facility \(MTF\) Portal/i,

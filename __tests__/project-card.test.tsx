@@ -63,36 +63,38 @@ describe('ProjectCard Component', () => {
     expect(screen.getByText('The Cigna Group')).toBeInTheDocument()
   })
 
-  it('opens modal on click', () => {
+  it('opens modal on click', async () => {
     render(<ProjectCard {...mockProject} />)
 
-    const card = screen.getByRole('button', {
+    expect(
+      screen.getByRole('heading', { level: 3, name: 'Test Project' })
+    ).toBeInTheDocument()
+
+    const cardTrigger = screen.getByRole('button', {
       name: /View details for Test Project/i,
     })
-    fireEvent.click(card)
+    fireEvent.click(cardTrigger)
 
     // Modal should open and show the project title in Dialog
-    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    expect(await screen.findByRole('dialog')).toBeInTheDocument()
   })
 
-  it('opens modal on Enter and Space keypresses for accessibility', () => {
+  it('uses a native button trigger that preserves card heading semantics and closes cleanly', async () => {
     render(<ProjectCard {...mockProject} />)
 
-    const card = screen.getByRole('button', {
+    const cardTrigger = screen.getByRole('button', {
       name: /View details for Test Project/i,
     })
+    expect(cardTrigger.tagName).toBe('BUTTON')
+    expect(cardTrigger).toHaveAttribute('type', 'button')
 
-    fireEvent.keyDown(card, { key: 'Enter' })
-    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    fireEvent.click(cardTrigger)
+    expect(await screen.findByRole('dialog')).toBeInTheDocument()
 
-    // Close the modal before testing Space activation
     const closeButton = screen.getAllByRole('button', { name: /close/i })[0]
     expect(closeButton).toBeInTheDocument()
     if (!closeButton) return
     fireEvent.click(closeButton)
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-
-    fireEvent.keyDown(card, { key: ' ' })
-    expect(screen.getByRole('dialog')).toBeInTheDocument()
   })
 })

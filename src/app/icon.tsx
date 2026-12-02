@@ -1,39 +1,68 @@
 import { ImageResponse } from 'next/og'
 
-// Image metadata
-export const size = {
-  width: 32,
-  height: 32,
+const ICON_SPECS = [
+  {
+    id: '32',
+    size: { width: 32, height: 32 },
+    fontSize: 15,
+    letterSpacing: '-0.5px',
+    borderRadius: '16px',
+    padding: '2px',
+  },
+  {
+    id: '192',
+    size: { width: 192, height: 192 },
+    fontSize: 90,
+    letterSpacing: '-3px',
+    borderRadius: '44px',
+    padding: '0px',
+  },
+  {
+    id: '512',
+    size: { width: 512, height: 512 },
+    fontSize: 240,
+    letterSpacing: '-8px',
+    borderRadius: '116px',
+    padding: '0px',
+  },
+] as const
+
+export function generateImageMetadata() {
+  return ICON_SPECS.map(({ id, size }) => ({
+    id,
+    size,
+    contentType: 'image/png',
+  }))
 }
-export const contentType = 'image/png'
 
 // Image generation
-export default function Icon() {
+export default async function Icon({ id }: { id: Promise<string | number> }) {
+  const iconId = String(await id)
+  const spec = ICON_SPECS.find((entry) => entry.id === iconId) ?? ICON_SPECS[0]
+
   return new ImageResponse(
     // ImageResponse JSX element
     <div
       style={{
-        fontSize: 15,
+        fontSize: spec.fontSize,
         fontWeight: 700,
-        letterSpacing: '-0.5px',
+        letterSpacing: spec.letterSpacing,
         background: 'linear-gradient(135deg, #196db2 0%, #007ab8 100%)',
         width: '100%',
         height: '100%',
         color: 'white',
-        padding: '2px',
+        padding: spec.padding,
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        borderRadius: '16px',
+        borderRadius: spec.borderRadius,
       }}
     >
       CM
     </div>,
     // ImageResponse options
     {
-      // For convenience, we can re-use the exported icons size metadata
-      // config to also set the ImageResponse's width and height.
-      ...size,
+      ...spec.size,
     }
   )
 }

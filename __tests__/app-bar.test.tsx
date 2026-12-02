@@ -21,6 +21,11 @@ const restoreWindowProperty = (
 }
 
 describe('PortfolioAppBar', () => {
+  const originalScrollY = Object.getOwnPropertyDescriptor(window, 'scrollY')
+  const originalInnerHeight = Object.getOwnPropertyDescriptor(
+    window,
+    'innerHeight'
+  )
   const originalMatchMedia = Object.getOwnPropertyDescriptor(
     window,
     'matchMedia'
@@ -72,6 +77,8 @@ describe('PortfolioAppBar', () => {
   })
 
   afterEach(() => {
+    restoreWindowProperty('scrollY', originalScrollY)
+    restoreWindowProperty('innerHeight', originalInnerHeight)
     restoreWindowProperty('matchMedia', originalMatchMedia)
     restoreWindowProperty('requestAnimationFrame', originalRAF)
     restoreWindowProperty('cancelAnimationFrame', originalCancelRAF)
@@ -260,5 +267,61 @@ describe('PortfolioAppBar', () => {
       window.dispatchEvent(new Event('scroll'))
     })
     expect(nav).toHaveAttribute('data-hidden', 'true')
+  })
+
+  it('locks active link and visibility during smooth scroll after nav click until scrollend', () => {
+    const homeSection = document.createElement('section')
+    homeSection.id = 'home'
+    homeSection.getBoundingClientRect = () => ({ top: 0 }) as DOMRect
+
+    const aboutSection = document.createElement('section')
+    aboutSection.id = 'about'
+    aboutSection.getBoundingClientRect = () => ({ top: 600 }) as DOMRect
+
+    const projectsSection = document.createElement('section')
+    projectsSection.id = 'projects'
+    projectsSection.getBoundingClientRect = () => ({ top: 1200 }) as DOMRect
+
+    document.body.append(homeSection, aboutSection, projectsSection)
+
+    try {
+      render(<PortfolioAppBar />)
+      const nav = screen.getByRole('navigation', { name: /main/i })
+
+      fireEvent.click(screen.getByRole('link', { name: 'Projects' }))
+      expect(screen.getByRole('link', { name: 'Projects' })).toHaveAttribute(
+        'aria-current',
+        'location'
+      )
+
+      // Intermediate scroll passing through About should not flicker highlight or hide navbar
+      act(() => {
+        aboutSection.getBoundingClientRect = () => ({ top: 50 }) as DOMRect
+        Object.defineProperty(window, 'scrollY', {
+          value: 400,
+          configurable: true,
+        })
+        window.dispatchEvent(new Event('scroll'))
+      })
+      expect(screen.getByRole('link', { name: 'Projects' })).toHaveAttribute(
+        'aria-current',
+        'location'
+      )
+      expect(nav).toHaveAttribute('data-hidden', 'false')
+
+      // Once scrollend fires, scroll-spy resumes tracking
+      act(() => {
+        window.dispatchEvent(new Event('scrollend'))
+        window.dispatchEvent(new Event('scroll'))
+      })
+      expect(screen.getByRole('link', { name: 'About' })).toHaveAttribute(
+        'aria-current',
+        'location'
+      )
+    } finally {
+      homeSection.remove()
+      aboutSection.remove()
+      projectsSection.remove()
+    }
   })
 })

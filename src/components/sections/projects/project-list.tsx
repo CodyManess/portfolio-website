@@ -88,7 +88,7 @@ const fetchProjectsData = async (signal: AbortSignal): Promise<Project[]> => {
 }
 
 const ProjectList = ({ initialProjects }: ProjectListProps) => {
-  const [projects, setProjects] = useState<Project[]>(initialProjects ?? [])
+  const [fetchedProjects, setFetchedProjects] = useState<Project[]>([])
   const [isLoading, setIsLoading] = useState(initialProjects === undefined)
   const [error, setError] = useState<string | null>(null)
   const [selectedTool, setSelectedTool] = useState<string | null>(null)
@@ -104,6 +104,8 @@ const ProjectList = ({ initialProjects }: ProjectListProps) => {
   const registerToolFilterNavigator = linkContext?.registerToolFilterNavigator
   const consumePendingProject = linkContext?.consumePendingProject
   const consumePendingTool = linkContext?.consumePendingTool
+
+  const projects = initialProjects ?? fetchedProjects
 
   const safeProjects = useMemo(
     () => (Array.isArray(projects) ? projects : []),
@@ -199,7 +201,7 @@ const ProjectList = ({ initialProjects }: ProjectListProps) => {
 
     fetchProjectsData(controller.signal)
       .then((data) => {
-        setProjects(data)
+        setFetchedProjects(data)
         setError(null)
         const pendingProjectId = consumePendingProject?.()
         const pendingToolTitle = consumePendingTool?.()
@@ -267,7 +269,7 @@ const ProjectList = ({ initialProjects }: ProjectListProps) => {
 
     fetchProjectsData(controller.signal)
       .then((data) => {
-        setProjects(data)
+        setFetchedProjects(data)
         setError(null)
         const pendingProjectId = consumePendingProject?.()
         const pendingToolTitle = consumePendingTool?.()
@@ -313,11 +315,11 @@ const ProjectList = ({ initialProjects }: ProjectListProps) => {
     setCurrentPage(1)
   }
 
-  if (isLoading) {
+  if (initialProjects === undefined && isLoading) {
     return <ProjectListSkeleton />
   }
 
-  if (error) {
+  if (initialProjects === undefined && error) {
     return <SectionErrorAlert message={error} onRetry={handleRetry} />
   }
 

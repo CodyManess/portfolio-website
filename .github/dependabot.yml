@@ -5,6 +5,34 @@ updates:
     schedule:
       interval: 'weekly'
     open-pull-requests-limit: 10
+    groups:
+      production-minor-patch:
+        dependency-type: 'production'
+        update-types:
+          - 'minor'
+          - 'patch'
+      lint-and-formatting:
+        patterns:
+          - 'oxlint*'
+          - 'oxfmt'
+          - 'eslint-plugin-*'
+          - 'lint-staged'
+          - 'husky'
+        update-types:
+          - 'minor'
+          - 'patch'
+      testing-and-types:
+        patterns:
+          - 'jest*'
+          - '@testing-library/*'
+          - '@types/*'
+        update-types:
+          - 'minor'
+          - 'patch'
+    ignore:
+      - dependency-name: 'typescript'
+        versions:
+          - '>= 7.0.0'
   - package-ecosystem: 'github-actions'
     directory: '/'
     schedule:

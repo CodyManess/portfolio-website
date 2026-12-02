@@ -62,7 +62,7 @@ const TechnologyFilter = ({
         const isSelected = selectedTool === tool.title
         const count = toolCounts[tool.title] ?? 0
         const toolStyle: CssVariableStyle = {
-          '--tool-color': tool.iconColor,
+          '--tool-accent': `color-mix(in oklab, ${tool.iconColor} 80%, var(--foreground))`,
           '--tool-bg': `${tool.iconColor}18`,
           '--hover-border': `${tool.iconColor}50`,
           '--hover-bg': `${tool.iconColor}12`,
@@ -78,7 +78,7 @@ const TechnologyFilter = ({
               toolChipBaseClass,
               'cursor-pointer px-3 py-1.5 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
               isSelected
-                ? '-translate-y-0.5 border-(--tool-color) bg-(--tool-bg) text-foreground shadow-sm ring-2 ring-(--tool-color)/30 motion-reduce:translate-y-0'
+                ? '-translate-y-0.5 border-(--tool-accent) bg-(--tool-bg) text-foreground shadow-sm ring-2 ring-(--tool-accent)/30 motion-reduce:translate-y-0'
                 : 'hover:border-(--hover-border) hover:bg-(--hover-bg) hover:text-foreground'
             )}
             style={toolStyle}
@@ -86,7 +86,7 @@ const TechnologyFilter = ({
             <IconComponent
               className="mr-1.5 shrink-0"
               size="0.875rem"
-              color={tool.iconColor}
+              style={{ color: 'var(--tool-accent)' }}
               aria-hidden="true"
             />
             <span>{tool.title}</span>

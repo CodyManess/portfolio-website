@@ -54,25 +54,34 @@ describe('Credentials', () => {
     expect(screen.getByText('View coursework')).toBeInTheDocument()
     expect(certElement).toBeInTheDocument()
 
-    // Degree card should be keyboard-activatable and open the degree modal
-    const degreeCard = screen.getByRole('button', {
+    // Degree card should expose heading semantics and open the degree modal
+    expect(
+      screen.getByRole('heading', {
+        level: 3,
+        name: 'Bachelor of Science in Computer Science',
+      })
+    ).toBeInTheDocument()
+    const degreeButton = screen.getByRole('button', {
       name: /View coursework for Bachelor of Science in Computer Science/i,
     })
-    fireEvent.keyDown(degreeCard, { key: 'Enter' })
-    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    fireEvent.click(degreeButton)
+    expect(await screen.findByRole('dialog')).toBeInTheDocument()
 
     // Close degree modal
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 
-    // Cert badge should be clickable and open the certification modal
+    // Cert badge should be clickable, open the certification modal, and close cleanly
     const certButton = screen.getByRole('button', {
       name: /View details for Mock Certified Developer from Mocking Inc\./i,
     })
     fireEvent.click(certButton)
-    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    expect(await screen.findByRole('dialog')).toBeInTheDocument()
     expect(screen.getByText('Mock certification overview.')).toBeInTheDocument()
     expect(screen.getByText('Cloud Testing')).toBeInTheDocument()
+
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
   it('renders an error message and supports retry when fetch fails', async () => {
@@ -164,7 +173,7 @@ describe('Credentials', () => {
     expect(global.fetch).not.toHaveBeenCalled()
   })
 
-  it('caps degree card honors to the primary award plus an overflow count while showing all honors in the modal', () => {
+  it('caps degree card honors to the primary award plus an overflow count while showing all honors in the modal', async () => {
     const initialData: EducationData = {
       degrees: [
         {
@@ -202,7 +211,7 @@ describe('Credentials', () => {
       })
     )
 
-    const dialog = screen.getByRole('dialog')
+    const dialog = await screen.findByRole('dialog')
     expect(dialog).toBeInTheDocument()
     expect(
       screen.getByText('University Honors with Distinction')

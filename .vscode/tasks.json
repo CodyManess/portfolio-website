@@ -65,7 +65,7 @@
       "script": "check",
       "problemMatcher": [],
       "label": "npm: check",
-      "detail": "format:check, typecheck, lint, and test"
+      "detail": "format:check, typecheck, lint, and test:coverage"
     }
   ]
 }

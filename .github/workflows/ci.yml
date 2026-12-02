@@ -35,7 +35,7 @@ jobs:
 
       - name: Audit production dependencies
         run: npm audit --omit=dev --audit-level=high
-        continue-on-error: ${{ github.event_name == 'pull_request' }}
+        continue-on-error: ${{ github.event_name == 'pull_request' && github.actor != 'dependabot[bot]' }}
 
       - name: Restore Next.js build cache
         uses: actions/cache@v6
@@ -46,7 +46,7 @@ jobs:
             ${{ runner.os }}-nextjs-${{ hashFiles('package-lock.json') }}-
             ${{ runner.os }}-nextjs-
 
-      - name: Run quality checks (format, typecheck, lint, test)
+      - name: Run quality checks (format, typecheck, lint, test:coverage)
         run: npm run check
 
       - name: Build production bundle

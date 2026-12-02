@@ -1,9 +1,9 @@
 'use client'
+import dynamic from 'next/dynamic'
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
-import { useMemo, useState, type KeyboardEvent } from 'react'
+import { useMemo, useState } from 'react'
 import type { Project } from '@/types/project'
-import ProjectModal from './project-modal'
 import ToolChip from './tool-chip'
 import {
   FaArrowRight,
@@ -13,6 +13,12 @@ import {
 } from 'react-icons/fa6'
 import { cn, getSafeExternalUrl } from '@/lib/utils'
 import { HIGHLIGHT_RING_CLASS } from '@/components/shared/portfolio-link-context'
+
+const ProjectModal = dynamic(() => import('./project-modal'))
+
+const preloadProjectModal = () => {
+  void import('./project-modal')
+}
 
 interface ProjectCardProps extends Project {
   isOpen?: boolean
@@ -59,28 +65,15 @@ const ProjectCard = ({
 
   const shouldRenderModal = hasOpened || open
 
-  const handleKeyDown = (e: KeyboardEvent) => {
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault()
-      handleOpen()
-    }
-  }
-
   return (
     <>
       <Card
         id={project.id ? `project-${project.id}` : undefined}
         variant="interactive"
-        tabIndex={0}
-        // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- Card contains block headings/paragraphs invalid inside <button>
-        role="button"
-        aria-label={`View details for ${project.title}`}
-        onKeyDown={handleKeyDown}
         className={cn(
-          'scroll-mt-28 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+          'relative scroll-mt-28 has-focus-visible:ring-2 has-focus-visible:ring-ring',
           isHighlighted && HIGHLIGHT_RING_CLASS
         )}
-        onClick={handleOpen}
       >
         <CardHeader>
           {/* Top Metadata Row */}
@@ -134,13 +127,20 @@ const ProjectCard = ({
           </div>
 
           {/* Interactive Footer CTA */}
-          <div className="mt-auto flex items-center justify-between border-t border-border/50 pt-3 text-xs font-medium text-muted-foreground transition-colors group-hover:text-brand">
+          <button
+            type="button"
+            aria-label={`View details for ${project.title}`}
+            onClick={handleOpen}
+            onPointerEnter={preloadProjectModal}
+            onFocus={preloadProjectModal}
+            className="mt-auto flex w-full cursor-pointer items-center justify-between border-t border-border/50 pt-3 text-left text-xs font-medium text-muted-foreground transition-colors outline-none group-hover:text-brand after:absolute after:inset-0 after:z-10 after:rounded-2xl"
+          >
             <span>View details</span>
             <FaArrowRight
               className="size-3 transition-transform duration-300 group-hover:translate-x-1 motion-reduce:group-hover:translate-x-0"
               aria-hidden="true"
             />
-          </div>
+          </button>
         </CardContent>
       </Card>
 
