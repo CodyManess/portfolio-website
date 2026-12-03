@@ -57,7 +57,7 @@ Visit the live site at **[codymaness.com](https://codymaness.com)**.
 
 ### Prerequisites
 
-- **Node.js** `>=26.0.0` (Node 26 LTS pinned in [.tool-versions](.tool-versions))
+- **Node.js** `>=24.0.0` (Node 26 LTS pinned in [.tool-versions](.tool-versions) for local dev/CI; Firebase App Hosting currently builds on Node 24 LTS)
 - **npm** (or a compatible package manager)
 
 ### Installation & Local Development
