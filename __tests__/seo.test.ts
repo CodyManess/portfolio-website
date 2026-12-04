@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises'
-import nextConfig from '../next.config'
+import type { NextConfig } from 'next'
 import robots from '@/app/robots'
 import sitemap from '@/app/sitemap'
 import manifest from '@/app/manifest'
@@ -231,6 +231,13 @@ describe('SEO Metadata Routes', () => {
     })
     expect(serialized).not.toContain('<')
     expect(serialized).toContain('\\u003c/script>')
+
+    // Load dynamically so Firebase App Hosting's temporary CommonJS
+    // next.config.ts override does not fail `next build` type-checking (TS1192).
+    const nextConfigModule = jest.requireActual<
+      NextConfig & { default?: NextConfig }
+    >('../next.config')
+    const nextConfig: NextConfig = nextConfigModule.default ?? nextConfigModule
 
     expect(nextConfig.poweredByHeader).toBe(false)
     expect(nextConfig.images?.qualities).toEqual([25, 50, 75, 100])
